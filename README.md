@@ -25,6 +25,7 @@ after an update, remove LKey from the Accessibility list and add it again.
 ```sh
 swift test               # run engine tests
 scripts/bundle.sh        # build build/LKey.app (universal, release, ad-hoc signed)
+swift scripts/make-icon.swift   # redraw Resources/AppIcon.icns after changing the icon
 open build/LKey.app
 ```
 
