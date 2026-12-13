@@ -1,13 +1,13 @@
 import AppKit
+import Carbon.HIToolbox
+
+UserDefaults.standard.register(defaults: [
+    Settings.vietnamese: true,
+    Settings.toggleKeyCode: kVK_ANSI_Z,
+    Settings.toggleModifiers: Int(CGEventFlags.maskAlternate.rawValue),
+])
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
-
-let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-statusItem.button?.title = "V"
-
-let menu = NSMenu()
-menu.addItem(withTitle: "Quit LKey", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-statusItem.menu = menu
-
+let controller = StatusController()
 app.run()
