@@ -20,6 +20,7 @@ final class StatusController: NSObject {
         let menu = NSMenu()
         menu.addItem(modeItem)
         menu.addItem(.separator())
+        menu.addItem(withTitle: "About LKey", action: #selector(showAbout), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Quit LKey", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
 
@@ -33,6 +34,21 @@ final class StatusController: NSObject {
 
     @objc func toggle() {
         vietnamese.toggle()
+    }
+
+    @objc func showAbout() {
+        let credits = NSMutableAttributedString(
+            string: "Vietnamese Telex input for macOS.\nInspired by NAKL (Huy Phan)\nand xvnkb (Dao Hai Lam).\n",
+            attributes: [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)]
+        )
+        credits.append(NSAttributedString(string: "github.com/lamlv2305/lkey", attributes: [
+            .link: URL(string: "https://github.com/lamlv2305/lkey")!,
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+        ]))
+        credits.setAlignment(.center, range: NSRange(location: 0, length: credits.length))
+        // A menu bar app is never frontmost on its own, so the panel would open behind other windows.
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
     }
 
     private func update() {
