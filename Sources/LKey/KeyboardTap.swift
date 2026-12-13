@@ -12,7 +12,15 @@ final class KeyboardTap: @unchecked Sendable {
     /// Marks events we post, so we never handle our own output.
     private static let marker: Int64 = 0x4C4B_4559
 
+    /// Apps whose address bar autocompletes and selects the guessed text, which eats our first delete.
+    private static let browsers: Set<String> = [
+        "com.apple.Safari", "com.google.Chrome", "com.google.Chrome.canary", "com.brave.Browser",
+        "com.microsoft.edgemac", "company.thebrowser.Browser", "org.mozilla.firefox",
+        "com.operasoftware.Opera", "com.vivaldi.Vivaldi", "org.chromium.Chromium",
+    ]
+
     private var engine = Engine()
+    private var inBrowser = false
     private var tap: CFMachPort?
     private var waitForPermission: Timer?
     private let source = CGEventSource(stateID: .privateState)
@@ -37,9 +45,10 @@ final class KeyboardTap: @unchecked Sendable {
         }
     }
 
-    /// Forget the current word, e.g. after the user switches apps.
-    func reset() {
+    /// Call when the frontmost app changes.
+    func appChanged(_ bundleID: String?) {
         engine.reset()
+        inBrowser = bundleID.map(Self.browsers.contains) ?? false
     }
 
     private func start() {
@@ -111,7 +120,13 @@ final class KeyboardTap: @unchecked Sendable {
     }
 
     private func send(_ output: KeyOutput, _ proxy: CGEventTapProxy) {
-        for _ in 0..<output.backspaces {
+        var backspaces = output.backspaces
+        if inBrowser && backspaces > 0 {
+            // Typing a placeholder replaces any selected autocomplete text; one more delete removes it.
+            post(keyCode: 0, text: [0x202F], proxy)
+            backspaces += 1
+        }
+        for _ in 0..<backspaces {
             post(keyCode: CGKeyCode(kVK_Delete), text: nil, proxy)
         }
         if !output.text.isEmpty {
