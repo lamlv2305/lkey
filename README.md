@@ -1,6 +1,6 @@
 # LKey
 
-A small, fast Vietnamese input method for macOS (Telex and VNI).
+A small, fast Vietnamese input method for macOS (Telex).
 
 ## Layout
 
