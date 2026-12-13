@@ -39,6 +39,9 @@ with `LKey-x.y.z.zip` and `appcast.xml`:
 git tag v0.2.0 && git push origin v0.2.0
 ```
 
+To build without releasing, run the workflow by hand (Actions → Release → Run workflow);
+the zip is kept as a workflow artifact for 7 days.
+
 Updates are signed with an EdDSA key. The private key is in the maintainer's login Keychain (account `lkey`)
 and in the `SPARKLE_PRIVATE_KEY` repository secret. Keep a backup: without it, existing installs can't be updated.
 
