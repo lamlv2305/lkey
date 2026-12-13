@@ -1,16 +1,23 @@
 #!/bin/sh
-# Build a release LKey.app into build/.
+# Build a universal release LKey.app into build/. Set VERSION (e.g. 0.2.0) to stamp the version.
 set -eu
 cd "$(dirname "$0")/.."
 
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/LKey"
+ARCHS="--arch arm64 --arch x86_64"
+swift build -c release $ARCHS
+BIN_DIR="$(swift build -c release $ARCHS --show-bin-path)"
 
 APP=build/LKey.app
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
-cp "$BIN" "$APP/Contents/MacOS/LKey"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks"
+cp "$BIN_DIR/LKey" "$APP/Contents/MacOS/LKey"
+cp -R "$BIN_DIR/Sparkle.framework" "$APP/Contents/Frameworks/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-codesign --force --sign - "$APP"
+if [ -n "${VERSION:-}" ]; then
+    plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
+    plutil -replace CFBundleVersion -string "$VERSION" "$APP/Contents/Info.plist"
+fi
+# Ad-hoc signature; --deep also signs Sparkle's helper apps and XPC services.
+codesign --force --deep --sign - "$APP"
 
 echo "Built $APP"

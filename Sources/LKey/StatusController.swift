@@ -1,9 +1,13 @@
 import AppKit
+import ServiceManagement
+import Sparkle
 
 @MainActor
-final class StatusController: NSObject {
+final class StatusController: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let modeItem = NSMenuItem(title: "", action: #selector(toggle), keyEquivalent: "")
+    private let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleOpenAtLogin), keyEquivalent: "")
+    private let updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
     private var keyboard: KeyboardTap?
 
     var vietnamese: Bool {
@@ -17,9 +21,14 @@ final class StatusController: NSObject {
     override init() {
         super.init()
         modeItem.target = self
+        loginItem.target = self
         let menu = NSMenu()
+        menu.delegate = self
         menu.addItem(modeItem)
         menu.addItem(.separator())
+        menu.addItem(loginItem)
+        menu.addItem(withTitle: "Check for Updates…", action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)),
+                     keyEquivalent: "").target = updater
         menu.addItem(withTitle: "About LKey", action: #selector(showAbout), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Quit LKey", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
@@ -41,6 +50,25 @@ final class StatusController: NSObject {
 
     @objc func toggle() {
         vietnamese.toggle()
+    }
+
+    // The user can also change this in System Settings, so read it each time the menu opens.
+    func menuWillOpen(_ menu: NSMenu) {
+        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+    }
+
+    @objc func toggleOpenAtLogin() {
+        let service = SMAppService.mainApp
+        do {
+            if service.status == .enabled {
+                try service.unregister()
+            } else {
+                try service.register()
+            }
+        } catch {
+            NSApp.activate(ignoringOtherApps: true)
+            NSAlert(error: error).runModal()
+        }
     }
 
     @objc func showAbout() {
