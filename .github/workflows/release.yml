@@ -37,7 +37,6 @@ jobs:
         run: |
           ZIP="LKey-$VERSION.zip"
           ditto -c -k --keepParent build/LKey.app "build/$ZIP"
-          (cd build && shasum -a 256 "$ZIP" > "$ZIP.sha256" && cat "$ZIP.sha256")
           SIGNATURE=$(echo "$SPARKLE_PRIVATE_KEY" | .build/artifacts/sparkle/Sparkle/bin/sign_update --ed-key-file - "build/$ZIP")
           # Sparkle reads releases/latest/download/appcast.xml, so each release carries its own one-item feed.
           cat > build/appcast.xml <<APPCAST
@@ -58,12 +57,22 @@ jobs:
           </rss>
           APPCAST
 
+      # The zip feeds Sparkle; the disk image is for people installing by hand.
+      - name: Make the disk image
+        run: |
+          mkdir build/dmg
+          cp -R build/LKey.app build/dmg/
+          ln -s /Applications build/dmg/Applications
+          hdiutil create -volname LKey -srcfolder build/dmg -format UDZO "build/LKey-$VERSION.dmg"
+          (cd build && shasum -a 256 "LKey-$VERSION.dmg" "LKey-$VERSION.zip" > "LKey-$VERSION.sha256" && cat "LKey-$VERSION.sha256")
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: LKey-${{ env.VERSION }}
           path: |
+            build/LKey-${{ env.VERSION }}.dmg
             build/LKey-${{ env.VERSION }}.zip
-            build/LKey-${{ env.VERSION }}.zip.sha256
+            build/LKey-${{ env.VERSION }}.sha256
             build/appcast.xml
           retention-days: 7
 
@@ -86,17 +95,19 @@ jobs:
           cat > notes.md <<'EOF'
           Universal build for macOS 13 or later (Apple silicon and Intel).
 
-          The app is not signed with an Apple Developer ID, so macOS blocks it the first time. After unzipping, run:
+          Open the `.dmg` and drag LKey to Applications.
+
+          The app is not signed with an Apple Developer ID, so macOS blocks it the first time. Run:
 
           ```sh
-          xattr -dr com.apple.quarantine LKey.app && mv LKey.app /Applications/
+          xattr -dr com.apple.quarantine /Applications/LKey.app
           ```
 
           or open it once, then allow it in System Settings > Privacy & Security > Open Anyway.
 
           Then allow LKey in System Settings > Privacy & Security > Accessibility. After an auto-update, remove LKey from that list and add it again.
 
-          Check the download: `shasum -a 256 -c LKey-*.zip.sha256`
+          Check the download: `shasum -a 256 -c --ignore-missing LKey-*.sha256`
           EOF
-          gh release create "$GITHUB_REF_NAME" LKey-*.zip LKey-*.zip.sha256 appcast.xml \
+          gh release create "$GITHUB_REF_NAME" LKey-*.dmg LKey-*.zip LKey-*.sha256 appcast.xml \
             --repo "$GITHUB_REPOSITORY" --title "LKey ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes --verify-tag

@@ -4,7 +4,7 @@ A small, fast Vietnamese input method for macOS (Telex).
 
 ## Install
 
-1. Download `LKey-x.y.z.zip` from [Releases](https://github.com/lamlv2305/lkey/releases), unzip it and move `LKey.app` to `/Applications`.
+1. Download `LKey-x.y.z.dmg` from [Releases](https://github.com/lamlv2305/lkey/releases), open it and drag LKey to Applications.
 2. Open it. LKey is not notarized yet, so macOS blocks the first launch: go to System Settings → Privacy & Security and click **Open Anyway**.
 3. Allow LKey in System Settings → Privacy & Security → **Accessibility**. Typing starts a few seconds later.
 
@@ -33,7 +33,7 @@ With ad-hoc signing, macOS may ask for Accessibility permission again after each
 ## Release
 
 Push a version tag; the `Release` workflow tests, builds, signs the update and publishes a GitHub release
-with `LKey-x.y.z.zip` and `appcast.xml`:
+with `LKey-x.y.z.dmg`, `LKey-x.y.z.zip` (for Sparkle) and `appcast.xml`:
 
 ```sh
 git tag v0.2.0 && git push origin v0.2.0
