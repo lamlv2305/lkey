@@ -29,6 +29,11 @@ final class StatusController: NSObject {
             toggleKeyCode: defaults.integer(forKey: Settings.toggleKeyCode),
             toggleModifiers: UInt64(defaults.integer(forKey: Settings.toggleModifiers))
         ) { [weak self] in self?.toggle() }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.keyboard?.reset() }
+        }
         update()
     }
 
@@ -52,6 +57,7 @@ final class StatusController: NSObject {
     }
 
     private func update() {
+        keyboard?.enabled = vietnamese
         item.button?.title = vietnamese ? "V" : "E"
         modeItem.title = vietnamese ? "Switch to English" : "Switch to Telex"
     }
