@@ -56,9 +56,34 @@ final class StatusController: NSObject {
         NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
     }
 
+    /// Letter in a rounded square: filled with the letter cut out, or outlined.
+    private static func icon(_ letter: String, filled: Bool) -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 16), flipped: false) { rect in
+            let box = rect.insetBy(dx: 1, dy: 1)
+            let path = NSBezierPath(roundedRect: box, xRadius: 3.5, yRadius: 3.5)
+            NSColor.black.set()
+            if filled {
+                path.fill()
+                NSGraphicsContext.current?.compositingOperation = .destinationOut
+            } else {
+                path.lineWidth = 1.2
+                path.stroke()
+            }
+            let text = NSAttributedString(string: letter, attributes: [
+                .font: NSFont.systemFont(ofSize: 11, weight: .bold),
+                .foregroundColor: NSColor.black,
+            ])
+            let size = text.size()
+            text.draw(at: NSPoint(x: box.midX - size.width / 2, y: box.midY - size.height / 2))
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
     private func update() {
         keyboard?.enabled = vietnamese
-        item.button?.title = vietnamese ? "V" : "E"
+        item.button?.image = Self.icon(vietnamese ? "V" : "E", filled: vietnamese)
         modeItem.title = vietnamese ? "Switch to English" : "Switch to Telex"
     }
 }
