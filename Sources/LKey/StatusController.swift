@@ -40,11 +40,9 @@ final class StatusController: NSObject, NSMenuDelegate {
         ) { [weak self] in self?.toggle() }
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
-        ) { [weak self] note in
-            let bundleID = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
-            MainActor.assumeIsolated { self?.keyboard?.appChanged(bundleID) }
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.keyboard?.appChanged() }
         }
-        keyboard?.appChanged(NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
         update()
     }
 

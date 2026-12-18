@@ -12,18 +12,9 @@ final class KeyboardTap: @unchecked Sendable {
     /// Marks events we post, so we never handle our own output.
     private static let marker: Int64 = 0x4C4B_4559
 
-    /// Apps whose address bar autocompletes and selects the guessed text, which eats our first delete.
-    private static let browsers: Set<String> = [
-        "com.apple.Safari", "com.google.Chrome", "com.google.Chrome.canary", "com.brave.Browser",
-        "com.microsoft.edgemac", "company.thebrowser.Browser", "org.mozilla.firefox",
-        "com.operasoftware.Opera", "com.vivaldi.Vivaldi", "org.chromium.Chromium",
-    ]
-
     private var engine = Engine()
-    private var inBrowser = false
     private var tap: CFMachPort?
     private var waitForPermission: Timer?
-    private let source = CGEventSource(stateID: .privateState)
     private let toggleKeyCode: Int64
     private let toggleModifiers: CGEventFlags
     private let onToggle: @MainActor () -> Void
@@ -46,9 +37,8 @@ final class KeyboardTap: @unchecked Sendable {
     }
 
     /// Call when the frontmost app changes.
-    func appChanged(_ bundleID: String?) {
+    func appChanged() {
         engine.reset()
-        inBrowser = bundleID.map(Self.browsers.contains) ?? false
     }
 
     private func start() {
@@ -120,25 +110,21 @@ final class KeyboardTap: @unchecked Sendable {
     }
 
     private func send(_ output: KeyOutput, _ proxy: CGEventTapProxy) {
-        var backspaces = output.backspaces
-        if inBrowser && backspaces > 0 {
-            // Typing a placeholder replaces any selected autocomplete text; one more delete removes it.
-            post(keyCode: 0, text: [0x202F], proxy)
-            backspaces += 1
-        }
-        for _ in 0..<backspaces {
+        for _ in 0..<output.backspaces {
             post(keyCode: CGKeyCode(kVK_Delete), text: nil, proxy)
         }
-        if !output.text.isEmpty {
-            post(keyCode: 0, text: Array(output.text.utf16), proxy)
+        // One character per key press, like real typing.
+        for char in output.text {
+            post(keyCode: CGKeyCode(kVK_ANSI_S), text: Array(char.utf16), proxy)
         }
     }
 
     private func post(keyCode: CGKeyCode, text: [UniChar]?, _ proxy: CGEventTapProxy) {
         for down in [true, false] {
-            guard let event = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: down) else { continue }
+            guard let event = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: down) else { continue }
             if let text { event.keyboardSetUnicodeString(stringLength: text.count, unicodeString: text) }
-            event.flags = []
+            // Keep a held Shift from changing our keys.
+            event.flags = .maskNonCoalesced
             event.setIntegerValueField(.eventSourceUserData, value: Self.marker)
             event.tapPostEvent(proxy)
         }
